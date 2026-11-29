@@ -70,7 +70,8 @@ form's states. Opened from a file, the form sends nothing.
 
 `landing.orkava.app/vercel-x` is an unlisted page with the founders' video for the Vercel X application (noindex).
 The video and its poster stay out of git (the repo is public) and are deployed from this folder:
-`vercel-x/orkava.mp4` and `vercel-x/poster.jpg` must be present when you run `vercel deploy --prod`.
+`vercel-x/orkava.mp4`, `vercel-x/poster.jpg` and, for the product demo at `/vercel-x/demo` (the launch film),
+`vercel-x/demo/orkava-demo.mp4` and `vercel-x/demo/poster.jpg` must be present when you run `vercel deploy --prod`.
 
 ## Putting it on www
 
