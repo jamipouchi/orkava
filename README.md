@@ -26,7 +26,7 @@ Plain files, served as they are. Vercel runs no build.
   `eliminacion-de-datos.html`, with `styles.css` and `orky.svg`.
 - `vercel.json`: forwards `/api/demo-requests` to the API, so the contact form
   lands in the portal's admin under Demo requests; lets browsers keep the
-  scene bundle forever; and marks every host other than www as `noindex`.
+  scene bundle forever; and marks Vercel's own preview hosts as `noindex`.
 - `dev/`: the scene's source and the scripts below. Not deployed
   (`.vercelignore` lists the only files that are).
 
@@ -61,30 +61,16 @@ form's states. Opened from a file, the form sends nothing.
 
 ## Deploying
 
-- **landing.orkava.app** is the Vercel project `orkava-landing`. From this
-  folder, on the branch `rebotica`: `vercel deploy --prod`.
-- **www.orkava.app** is the Vercel project `orkava`, which deploys `main` on
-  every push.
+www.orkava.app is the Vercel project `orkava`. A push to `main` deploys it
+(`.github/workflows/deploy.yml`). orkava.app and landing.orkava.app forward to
+www, keeping the path.
 
 ## The Vercel X page
 
-`landing.orkava.app/vercel-x` is an unlisted page with the founders' video for the Vercel X application (noindex).
-The video and its poster stay out of git (the repo is public) and are deployed from this folder:
-`vercel-x/orkava.mp4`, `vercel-x/poster.jpg` and, for the product demo at `/vercel-x/demo` (the launch film),
-`vercel-x/demo/orkava-demo.mp4` and `vercel-x/demo/poster.jpg` must be present when you run `vercel deploy --prod`.
-
-## Putting it on www
-
-When the Meta tech-provider review has passed (until then www keeps the page
-that spells out the product):
-
-1. Merge `rebotica` into `main` and push. Vercel deploys www.
-2. Open www.orkava.app, scroll through it, and send the form once.
-3. Remove the `orkava-landing` project, or point landing.orkava.app at www.
-
-The page remembers on the visitor's device whether it can run the 3D scene, so
-a return visit starts faster. `cookies.html` says the site stores nothing:
-bring the two into line before step 1.
+`/vercel-x` is an unlisted page with the founders' video for the Vercel X
+application, and `/vercel-x/demo` the product demo (the launch film); both
+`noindex`. The videos and their posters stay out of git (the repo is public):
+they live in Vercel Blob under `landing/vercel-x/`, and the pages link there.
 
 ## Notes
 
