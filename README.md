@@ -62,15 +62,7 @@ form's states. Opened from a file, the form sends nothing.
 ## Deploying
 
 www.orkava.app is the Vercel project `orkava`. A push to `main` deploys it
-(`.github/workflows/deploy.yml`). orkava.app and landing.orkava.app forward to
-www, keeping the path.
-
-## The Vercel X page
-
-`/vercel-x` is an unlisted page with the founders' video for the Vercel X
-application, and `/vercel-x/demo` the product demo (the launch film); both
-`noindex`. The videos and their posters stay out of git (the repo is public):
-they live in Vercel Blob under `landing/vercel-x/`, and the pages link there.
+(`.github/workflows/deploy.yml`). orkava.app forwards to www, keeping the path.
 
 ## Notes
 
