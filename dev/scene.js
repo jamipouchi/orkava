@@ -342,13 +342,24 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
     modelGroup.add(linesA, linesB);
     await pause();
     // ── People: the pharmacist comes out to the counter, the first customer walks in.
-    // A rounded card body with small arms and legs and a round head. The pharmacist wears a
-    // white coat with a skirt, a V at the collar and a small green cross; a customer is grey
-    // and leaves with a paper bag. The body is one mesh and one outline; each limb swings on
-    // its own pivot. Built in figure units (about 1.19 tall) and scaled up to stand by the
-    // counter.
+    // Paper figures: a torso with shoulders, a neck, a round head with hair, arms with hands
+    // and legs with shoes. Clothes, skin and hair are each their own tone, so a figure reads
+    // as a person and the hair shows which way it faces. The pharmacist wears a white coat
+    // with a skirt, a V at the collar and a small green cross, with her hair in a bun; a
+    // customer is dressed in greys, with one of a few haircuts and sometimes a long coat, and
+    // leaves with a paper bag. Each part is one mesh and one outline; each limb swings on its
+    // own pivot. Built in figure units (about 1.25 tall) and scaled up to stand by the counter.
     const PS = 1.4;
-    const PR = 0.15; // body radius
+    const HC = v3(0, 1.125, 0), HR = 0.112; // head centre and radius
+    // the torso's profile, hips to neck, as radius and height
+    const TORSO = [[0, 0.32], [0.1, 0.33], [0.128, 0.38], [0.133, 0.5], [0.148, 0.68], [0.153, 0.8], [0.143, 0.87], [0.108, 0.92], [0.05, 0.95], [0, 0.955]];
+    const rAt = (y) => {
+      for (let i = 1; i < TORSO.length; i++) {
+        const [r0, y0] = TORSO[i - 1], [r1, y1] = TORSO[i];
+        if (y <= y1) return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0);
+      }
+      return 0;
+    };
     const tinted = (geo, col) => {
       geo.deleteAttribute("uv");
       const n = geo.attributes.position.count, c = new Float32Array(n * 3);
@@ -369,18 +380,27 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
         out.push(v3(Math.sin(a0) * r, y, Math.cos(a0) * r), v3(Math.sin(a1) * r, y, Math.cos(a1) * r));
       }
     };
+    // A fading customer is drawn depth first, so only its nearest surface shows: a limb
+    // behind the body stays hidden instead of showing through it.
+    const depthMat = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     // card solid + ink silhouette, and optional ink creases, as one little group (in the
     // figure's own materials, mats, when it has them)
     function figurePart(geos, segs, mats) {
       const g = new THREE.Group();
-      const m = new THREE.Mesh(mergeGeometries(geos), mats?.solid ?? cardMat);
+      const geo = mergeGeometries(geos);
+      const m = new THREE.Mesh(geo, mats?.solid ?? cardMat);
       m.castShadow = m.receiveShadow = true;
       g.add(m, new THREE.Mesh(hullOf(geos), mats?.hull ?? hullMat));
+      if (mats) {
+        const d = new THREE.Mesh(geo, depthMat);
+        d.renderOrder = -1;
+        g.add(d);
+      }
       if (segs?.length) g.add(new LineSegments2(new LineSegmentsGeometry().setPositions(toFlat(segs)), mats?.line ?? lineCoarse));
       return g;
     }
     // A customer has materials of its own: the tone is the material's colour (the vertices
-    // are white), so each one can be a different grey, and all of it can fade on the street.
+    // are white), so each one can be dressed differently, and all of it can fade on the street.
     // The outline and the edges share the model's uniforms and colour, with an opacity.
     function figureMats() {
       const solid = (c) => new THREE.MeshLambertMaterial({ color: c, vertexColors: true, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
@@ -394,61 +414,91 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
       const line = mkLine(1.3);
       line.transparent = true;
       lineStatic.push(line);
-      return { body: solid(TONES.grey), limb: solid(TONES.mid), bag: solid(TONES.card), hull, line };
+      return {
+        body: solid(TONES.grey), limb: solid(TONES.mid), skin: solid(TONES.card), hair: solid(TONES.poche),
+        shoe: solid(TONES.poche), bag: solid(TONES.card), hull, line,
+      };
     }
+    // hair: a cap over the head tipped back (sides reach `len` from the crown, the front
+    // `tilt` less, the back `tilt` more), with a bun or a ponytail
+    const hairCap = (len, tilt, r = HR + 0.009) => new THREE.SphereGeometry(r, 28, 14, 0, Math.PI * 2, 0, len).rotateX(-tilt).translate(HC.x, HC.y, HC.z);
+    const HAIR = [
+      () => [hairCap(1.6, 0.5)], // short
+      () => [hairCap(1.9, 0.75, HR + 0.012)], // bob
+      () => [hairCap(1.55, 0.55), new THREE.SphereGeometry(0.058, 18, 12).translate(0, HC.y + 0.075, -0.105)], // bun
+      () => [hairCap(1.55, 0.55), new THREE.CapsuleGeometry(0.036, 0.1, 6, 12).rotateX(0.25).translate(0, HC.y - 0.06, -0.14)], // ponytail
+    ];
+    // the coat's skirt, closed so it shades like card; the legs come out under it
+    const skirt = () => new THREE.CylinderGeometry(rAt(0.67) + 0.006, 0.195, 0.42, 32).translate(0, 0.46, 0);
+    const skirtSegs = () => { const s = []; ringSegs(0.67, rAt(0.67) + 0.006, s); ringSegs(0.25, 0.195, s); return s; };
     function person(role, home) {
       const ph = role === "ph";
       const fm = ph ? null : figureMats();
-      const as = (solid) => fm && { solid, hull: fm.hull, line: fm.line };
-      const bodyC = TONES.card, legC = TONES.card;
+      // the pharmacist is painted in vertex colours on the shared card; a customer is white
+      // vertices under its own materials
+      const part = (geos, segs, tone, key) => figurePart(geos.map((g) => (g.attributes.color ? g : tinted(g, ph ? tone : TONES.card))), segs, fm && { solid: fm[key], hull: fm.hull, line: fm.line });
+      const COAT = TONES.card, TROUSERS = new THREE.Color(0x8c8d89), SKIN = TONES.card, HAIRC = TONES.poche, SHOE = TONES.poche;
       const outer = new THREE.Group(), pivot = new THREE.Group();
       pivot.scale.setScalar(PS);
       outer.add(pivot);
-      const geos = [
-        tinted(new THREE.CapsuleGeometry(PR, 0.36, 8, 20).translate(0, 0.3 + PR + 0.18, 0), bodyC),
-        tinted(new THREE.SphereGeometry(0.105, 24, 16).translate(0, 1.08, 0), bodyC),
-      ];
+      const body = [new THREE.LatheGeometry(TORSO.map(([r, y]) => new THREE.Vector2(r, y)), 32)];
       const segs = [];
+      let coat = null;
       if (ph) {
-        // the coat's skirt, closed so it shades like card; the legs come out under it
-        geos.push(tinted(new THREE.CylinderGeometry(PR + 0.008, 0.2, 0.42, 32).translate(0, 0.46, 0), bodyC));
-        ringSegs(0.67, PR + 0.008, segs);
-        ringSegs(0.25, 0.2, segs);
-        // the V at the collar, drawn on the body's surface (the capsule's top is a dome)
-        const rAt = (y) => (y > 0.81 ? Math.sqrt(Math.max(0, PR * PR - (y - 0.81) ** 2)) : PR);
+        body.push(skirt());
+        segs.push(...skirtSegs());
+        // the V at the collar, drawn on the torso's surface
         let prev = null;
         for (let i = 0; i <= 12; i++) {
-          const u = i / 12, x = (u * 2 - 1) * 0.07, y = 0.78 + (0.925 - 0.78) * Math.abs(u * 2 - 1);
+          const u = i / 12, x = (u * 2 - 1) * 0.07, y = 0.76 + (0.9 - 0.76) * Math.abs(u * 2 - 1);
           const r = rAt(y), p = v3(x, y, Math.sqrt(Math.max(0, r * r - x * x)) + 0.004);
           if (prev) segs.push(prev, p);
           prev = p;
         }
+      }
+      if (ph) {
         // the small green cross on the chest, the one colour on either figure, on the side
         // that faces the camera once she stands at the counter
-        const s = 0.055, cm = new THREE.Matrix4().makeRotationY(-0.52).setPosition(-0.075, 0.7, 0.132);
-        for (const [w, h] of [[s, s * 0.34], [s * 0.34, s]]) geos.push(tinted(new THREE.BoxGeometry(w, h, 0.008).applyMatrix4(cm), GREEN));
+        const s = 0.055, x = -0.075, r = rAt(0.7), z = Math.sqrt(r * r - x * x), cm = new THREE.Matrix4().makeRotationY(Math.atan2(x, z)).setPosition(x, 0.7, z);
+        for (const [w, h] of [[s, s * 0.34], [s * 0.34, s]]) body.push(tinted(new THREE.BoxGeometry(w, h, 0.008).applyMatrix4(cm), GREEN));
       }
-      pivot.add(figurePart(geos, segs, as(fm?.body)));
-      // limbs: a pivot at the hip or shoulder that swings, splayed a little at rest
-      const limb = (x, y, r, len, col, rz, solid) => {
+      pivot.add(part(body, segs, COAT, "body"));
+      if (!ph) {
+        coat = part([skirt()], skirtSegs(), COAT, "body");
+        coat.visible = false;
+        pivot.add(coat);
+      }
+      pivot.add(part([new THREE.CylinderGeometry(0.04, 0.046, 0.1, 16).translate(0, 0.985, 0), new THREE.SphereGeometry(HR, 28, 18).translate(HC.x, HC.y, HC.z)], null, SKIN, "skin"));
+      const hairs = HAIR.map((mk, i) => {
+        const g = part(mk(), null, HAIRC, "hair");
+        g.visible = i === (ph ? 2 : 0);
+        pivot.add(g);
+        return g;
+      });
+      // limbs: a pivot at the hip or shoulder that swings, splayed a little at rest, with a
+      // hand or a shoe at the end
+      const limb = (x, y, r, len, tone, key, rz, end) => {
         const p = new THREE.Group(), q = new THREE.Group();
         p.position.set(x, y, 0);
         q.rotation.z = rz;
         p.add(q);
-        q.add(figurePart([tinted(new THREE.CapsuleGeometry(r, len, 6, 14).translate(0, -(r + len / 2), 0), col)], null, as(solid)));
+        q.add(part([new THREE.CapsuleGeometry(r, len, 6, 14).translate(0, -(r + len / 2), 0)], null, tone, key));
+        q.add(end);
         pivot.add(p);
         return p;
       };
-      const legs = [limb(-0.07, 0.36, 0.055, 0.25, legC, 0, fm?.limb), limb(0.07, 0.36, 0.055, 0.25, legC, 0, fm?.limb)];
-      const arms = [limb(-0.17, 0.86, 0.042, 0.24, bodyC, -0.14, fm?.body), limb(0.17, 0.86, 0.042, 0.24, bodyC, 0.14, fm?.body)];
+      const shoe = () => part([new THREE.SphereGeometry(1, 16, 10).scale(0.055, 0.034, 0.088).translate(0, -0.352, 0.026)], null, SHOE, "shoe");
+      const hand = () => part([new THREE.SphereGeometry(0.043, 16, 10).translate(0, -0.312, 0)], null, SKIN, "skin");
+      const legs = [-1, 1].map((sx) => limb(sx * 0.064, 0.38, 0.05, 0.27, ph ? TROUSERS : TONES.card, "limb", 0, shoe()));
+      const arms = [-1, 1].map((sx) => limb(sx * 0.158, 0.865, 0.039, 0.24, COAT, "body", sx * 0.12, hand()));
       // a paper bag in either hand, with its two handles, hidden until it is handed over; it
       // grows from the hand
       const bags = ph ? null : arms.map((a) => {
         const g = new THREE.Group();
-        g.position.set(0, -0.33, 0.02);
+        g.position.set(0, -0.35, 0.02);
         const ls = [];
         for (const dz of [0.012, -0.012]) ls.push(v3(-0.035, -0.06, dz), v3(0, 0, 0), v3(0, 0, 0), v3(0.035, -0.06, dz));
-        g.add(figurePart([tinted(new THREE.BoxGeometry(0.13, 0.15, 0.07).translate(0, -0.135, 0), TONES.card)], ls, as(fm.bag)));
+        g.add(part([new THREE.BoxGeometry(0.13, 0.15, 0.07).translate(0, -0.135, 0)], ls, TONES.card, "bag"));
         g.visible = false;
         a.children[0].add(g);
         return g;
@@ -456,12 +506,24 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
       modelGroup.add(outer);
       outer.position.copy(home);
       outer.visible = false;
-      return { outer, pivot, legs, arms, home, mats: fm, bags };
+      return { outer, pivot, legs, arms, home, mats: fm, bags, hairs, coat, w: 1 };
+    }
+    // a customer's look: clothes, trousers, skin and hair tones, the haircut, a long coat
+    // or not, and how broad
+    function dress(c, d) {
+      const M = c.mats, g = (m, v) => m.color.setRGB(v, v, v, THREE.SRGBColorSpace);
+      g(M.body, d.body); g(M.limb, d.limb); g(M.skin, d.skin); g(M.hair, d.hair);
+      c.hairs.forEach((h, i) => (h.visible = i === d.cut));
+      c.coat.visible = d.coat;
+      c.w = d.w;
     }
     const people = [person("ph", v3(-2.3, FY, -1.24)), person("cu", v3(-1.72, FY, 0.12))];
     // the day's customers: the first one, and three more built now and kept hidden
     const crowd = [people[1]];
     for (let i = 0; i < 3; i++) crowd.push(person("cu", people[1].home));
+    // the story's own first customer
+    const SCRIPT_LOOK = { body: 0.82, limb: 0.42, skin: 1, hair: 0.27, cut: 0, coat: false, w: 1 };
+    for (const c of crowd) dress(c, SCRIPT_LOOK);
     // where each walks: the pharmacist out of the back room through the doorway to the till
     // side of the counter, the customer in through the street door to its front
     people[0].path = new THREE.CatmullRomCurve3([v3(1.3, FY, -1.55), v3(0.2, FY, -1.5), v3(-1.2, FY, -1.32), people[0].home], false, "centripetal");
@@ -1948,9 +2010,11 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
       function spawn(c) {
         c.h = rnd(0.9, 1.07);
         c.speed = rnd(0.7, 1.15);
-        const g = R() < 0.3 ? rnd(0.1, 0.3) : rnd(0.3, 0.92), l = g * rnd(0.7, 0.92);
-        c.mats.body.color.setRGB(g, g, g, THREE.SRGBColorSpace);
-        c.mats.limb.color.setRGB(l, l, l, THREE.SRGBColorSpace);
+        const g = R() < 0.3 ? rnd(0.1, 0.3) : rnd(0.3, 0.92);
+        dress(c, {
+          body: g, limb: R() < 0.5 ? g * rnd(0.6, 0.85) : rnd(0.18, 0.4), skin: rnd(0.9, 1),
+          hair: R() < 0.2 ? rnd(0.55, 0.66) : rnd(0.12, 0.42), cut: Math.floor(R() * HAIR.length), coat: R() < 0.3, w: rnd(0.92, 1.12),
+        });
         c.side = R() < 0.5 ? 0 : 1;
         fresh(c);
         c.outer.position.set(rnd(-0.7, 0.1), FY, 3.3 + rnd(-0.05, 0.05));
@@ -1981,8 +2045,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
       function toScript(c, a) {
         fresh(c);
         c.state = "script"; c.alpha = a; c.h = 1;
-        c.mats.body.color.copy(TONES.grey);
-        c.mats.limb.color.copy(TONES.mid);
+        dress(c, SCRIPT_LOOK);
       }
       function retire(c) {
         if (c === FIRST && !on) toScript(c, 0);
@@ -2163,7 +2226,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
         if (a === c.shownA) return;
         c.shownA = a;
         const M = c.mats;
-        M.body.opacity = M.limb.opacity = M.bag.opacity = M.line.opacity = a;
+        M.body.opacity = M.limb.opacity = M.skin.opacity = M.hair.opacity = M.shoe.opacity = M.bag.opacity = M.line.opacity = a;
         M.hull.uniforms.opacity.value = a;
         const cast = a > 0.5;
         if (cast !== c.cast) { c.cast = cast; for (const m of c.meshes) m.castShadow = cast; }
@@ -2184,7 +2247,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
           if (c.state === "off") { c.outer.visible = false; continue; }
           if (c.state === "script") {
             walkPerson(c, Math.max(sst(T, CH_DAWN + 0.2, CH_DAWN + 0.7), sst(open, 0.65, 1)), closing);
-            c.pivot.scale.setScalar(PS);
+            c.pivot.scale.set(PS * c.w, PS, PS * c.w);
             c.bags[0].visible = c.bags[1].visible = false;
             showAlpha(c, c.alpha);
             continue;
@@ -2196,7 +2259,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
           c.legs[0].rotation.x = sw; c.legs[1].rotation.x = -sw;
           c.arms[0].rotation.x = -sw * 0.8; c.arms[1].rotation.x = sw * 0.8;
           c.arms[c.side].rotation.x -= c.reach * 1.05;
-          c.pivot.scale.setScalar(k);
+          c.pivot.scale.set(k * c.w, k, k * c.w);
           c.pivot.position.y = Math.abs(Math.cos(phs)) * 0.025 * k * c.m;
           c.pivot.rotation.x = 0.07 * c.m;
           const bag = c.bags[c.side];
