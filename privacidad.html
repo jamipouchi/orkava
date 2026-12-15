@@ -28,7 +28,7 @@
       <div class="container legal-article">
         <a class="back-link" href="/">← Volver al inicio</a>
         <h1>Política de privacidad</h1>
-        <p class="legal-meta">Última actualización: 14 de diciembre de 2026</p>
+        <p class="legal-meta">Última actualización: 15 de diciembre de 2026</p>
 
         <h2>1. Responsable del tratamiento</h2>
         <ul>
@@ -174,32 +174,59 @@
 
         <h2 id="pauta">9. App Pauta</h2>
         <p>
-          Pauta es una app gratuita para llevar el registro de un tratamiento
-          con medicamentos GLP-1: dosis, nivel de medicación, peso, síntomas y
-          nutrición. Es una herramienta de registro e información y no da
-          consejo médico.
+          Pauta es una app para llevar el registro de un tratamiento con
+          medicamentos GLP-1: dosis, nivel de medicación, peso, síntomas y
+          nutrición. Se usa de forma gratuita y tiene una opción de pago,
+          Pauta+. Es una herramienta de registro e información y no da consejo
+          médico.
         </p>
         <ul>
           <li>
             <strong>Los datos se quedan en el teléfono.</strong> Pauta no
-            tiene cuentas ni servidor. Todo lo que el usuario registra (su
-            tratamiento, dosis, peso, síntomas, nutrición, objetivos y, si lo
-            guarda, el nombre de su farmacia) se guarda solo en su teléfono.
-            Orkava no recibe, no almacena y no puede ver ninguno de estos
-            datos. La app no tiene publicidad, no usa herramientas de
-            seguimiento ni de analítica y no vende ni cede datos.
+            tiene cuentas. Todo lo que el usuario registra (su tratamiento,
+            dosis, peso, síntomas, nutrición, objetivos y los datos de su
+            farmacia) se guarda solo en su teléfono. Orkava no recibe, no
+            almacena y no puede ver ninguno de estos datos. La app no tiene
+            publicidad, no usa herramientas de seguimiento ni de analítica y no
+            vende ni cede datos.
           </li>
           <li>
-            <strong>Apple Salud y Health Connect.</strong> Solo si el usuario
-            lo activa, Pauta lee los pesos de Apple Salud (iPhone) o Health
-            Connect (Android) y escribe allí los que se registran en Pauta,
-            para no tener que anotarlos dos veces. Solo usa el peso corporal.
-            Esos datos no salen del teléfono ni se usan para publicidad, y el
-            permiso se puede retirar en cualquier momento desde los ajustes
-            del sistema.
+            <strong>Búsqueda de la farmacia.</strong> Si el usuario añade su
+            farmacia con el código de su tarjeta (escrito, escaneado o desde el
+            enlace de la farmacia), la app consulta ese código en el servidor
+            de Pauta para obtener el nombre, la población y el teléfono o
+            WhatsApp de la farmacia. La consulta solo lleva el código, ningún
+            dato del usuario ni de su tratamiento, y es la única petición que
+            la app hace a Orkava. Como cualquier petición web, el alojamiento
+            (Vercel, en Fráncfort) puede registrar datos técnicos como la dirección IP (apartado 2).
+            En Android, si la app se instala desde la página de la farmacia en
+            Google Play, Google Play pasa ese código a la app.
           </li>
           <li>
-            <strong>Informes y copias.</strong> El informe en PDF, el archivo
+            <strong>Pedidos a la farmacia.</strong> «Pedir a mi farmacia» abre
+            el WhatsApp o el teléfono del usuario con un mensaje que él revisa
+            y envía. El mensaje va del usuario a su farmacia; Orkava no lo
+            recibe y Pauta no guarda nada del pedido.
+          </li>
+          <li>
+            <strong>Compras de Pauta+.</strong> Pauta+ se compra dentro de la
+            app a través de App Store (Apple) o Google Play (Google), que
+            procesan el pago según sus propias condiciones y políticas de
+            privacidad. Orkava no recibe datos de pago ni de la tarjeta. La app
+            solo pregunta a la tienda, desde el propio teléfono, si Pauta+ está
+            activo.
+          </li>
+          <li>
+            <strong>Apple Salud y Health Connect.</strong> Solo con Pauta+ y si
+            el usuario lo activa, Pauta lee los pesos de Apple Salud (iPhone) o
+            Health Connect (Android) y escribe allí los que se registran en
+            Pauta, para no tener que anotarlos dos veces. Solo usa el peso
+            corporal. Esos datos no salen del teléfono ni se usan para
+            publicidad, y el permiso se puede retirar en cualquier momento
+            desde los ajustes del sistema.
+          </li>
+          <li>
+            <strong>Resúmenes y copias.</strong> El resumen en PDF, el archivo
             CSV, la copia de seguridad y las imágenes para compartir se crean
             en el teléfono y solo salen de él si el usuario los comparte o los
             guarda en otro sitio.
@@ -211,9 +238,10 @@
           </li>
           <li>
             <strong>Borrar los datos.</strong> En los ajustes de la app,
-            «Borrar todos mis datos» elimina todo lo que Pauta guarda;
-            desinstalarla también lo borra. Orkava no tiene ninguno de estos
-            datos, así que no hay nada más que borrar.
+            «Borrar todos mis datos» elimina todo lo que Pauta guarda en el
+            teléfono; desinstalarla también lo borra. Orkava no tiene ninguno
+            de estos datos, así que no hay nada más que borrar. La compra de
+            Pauta+ queda en la cuenta de App Store o Google Play del usuario.
           </li>
           <li>
             <strong>Menores.</strong> Pauta está pensada para personas
@@ -221,9 +249,42 @@
           </li>
         </ul>
         <p>
-          Si algún día Pauta tuviera que enviar datos a Orkava, se lo
-          pediríamos antes al usuario en la propia app.
+          Si algún día Pauta tuviera que enviar datos del usuario a Orkava, se
+          lo pediríamos antes en la propia app.
         </p>
+        <p id="pauta-farmacias">
+          <strong>Farmacias que se unen a Pauta.</strong> Las farmacias pueden
+          darse de alta en pauta.orkava.app/farmacia para que sus pacientes las
+          añadan en la app con un código. De cada farmacia que se une, Orkava
+          trata:
+        </p>
+        <ul>
+          <li>
+            <strong>Datos.</strong> El nombre comercial de la farmacia, su
+            población, su teléfono o número de WhatsApp para pedidos, cuál de
+            los dos prefiere y un correo electrónico de contacto.
+          </li>
+          <li>
+            <strong>Finalidades.</strong> Crear el código y la tarjeta de la
+            farmacia; mostrar su nombre, su población y su teléfono o WhatsApp
+            en la app a quien introduce su código; enviar el enlace de acceso
+            para cambiar esos datos; y contactar con la farmacia sobre Pauta.
+            El correo no se muestra nunca en la app. La base jurídica es la
+            prestación del servicio que la farmacia solicita (art. 6.1.b RGPD).
+          </li>
+          <li>
+            <strong>Dónde se guardan.</strong> En una base de datos alojada en
+            la Unión Europea por Xata (región eu-central-1, Fráncfort), que
+            actúa como encargada del tratamiento. Los correos de acceso se
+            envían con Amazon SES desde Fráncfort (eu-central-1).
+          </li>
+          <li>
+            <strong>Conservación.</strong> Mientras la farmacia siga en Pauta.
+            Los enlaces de acceso caducan a los 20 minutos. Para darse de baja
+            o ejercer sus derechos, la farmacia puede escribir a
+            <a href="mailto:help@orkava.app">help@orkava.app</a>.
+          </li>
+        </ul>
 
         <h2>10. Actualizaciones</h2>
         <p>
