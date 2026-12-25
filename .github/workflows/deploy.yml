@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERCEL_ORG_ID: team_OuoYpW573iajnuOy0vhCAStL
+  VERCEL_ORG_ID: team_6HIZXoGJi33LsSPoYpLCvSTH
   VERCEL_PROJECT_ID: prj_rq7LKqkjJP8BEW3WISjusVn66SVY
 
 jobs:
